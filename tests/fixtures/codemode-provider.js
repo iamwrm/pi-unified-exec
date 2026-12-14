@@ -43,7 +43,7 @@ export default function (pi) {
 		pi.registerMcpServer("fixture", { command: process.execPath, args: [process.env.EXEC_CODEMODE_MCP], exposure: "codemode" });
 	}
 	const capture = context => {
-		if (process.env.EXEC_CODEMODE_CAPTURE) appendFileSync(process.env.EXEC_CODEMODE_CAPTURE, JSON.stringify({ tools: currentTools(context.messages) }) + "\n");
+		if (process.env.EXEC_CODEMODE_CAPTURE) appendFileSync(process.env.EXEC_CODEMODE_CAPTURE, JSON.stringify({ tools: currentTools(context.messages), activeTools: pi.getActiveTools() }) + "\n");
 	};
 	const faux = fauxProvider({ provider: "exec-codemode-offline", models: [{ id: "codemode-model" }], tokensPerSecond: 100000 });
 	const selected = scripts[process.env.EXEC_CODEMODE_PATTERN ?? "A"];

@@ -26,7 +26,7 @@ function run({ fixed = true, pattern = "parity", mode = "on", budget = 3000, act
 		const capture = join(root, "requests.jsonl");
 		const child = spawnSync(process.execPath, [
 			cli, "--mode", "json", "--no-session", "--no-skills", "--no-prompt-templates", "--no-themes", "--no-context-files",
-			"-e", provider, ...(packageEnabled ? ["-e", extension, "--keep-builtin-bash"] : []),
+			"-e", provider, ...(packageEnabled ? ["-e", extension] : []),
 			"--provider", "exec-codemode-offline", "--model", "codemode-model", "--thinking", "off", "run fixture",
 		], {
 			cwd: root, env: { ...process.env, HOME: root, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1",
@@ -80,7 +80,12 @@ test("codemode CLI replacement remains inactive without normal activation", () =
 	const fixed = run({ active: false, pattern: "inactive" });
 	const native = run({ fixed: false, active: false, pattern: "inactive" });
 	assert.deepEqual(declarations(fixed.requests), declarations(native.requests));
-	assert.ok(!fixed.requests[0].tools.some((t: any) => t.name === "codemode"));
+	const { activeTools, tools } = fixed.requests[0];
+	assert.ok(activeTools.includes("bash"), "extensions can inherit bash");
+	const names = tools.map((t: any) => t.name);
+	assert.ok(names.includes("exec_command"));
+	assert.ok(!names.includes("bash"));
+	assert.ok(!names.includes("codemode"));
 });
 
 test("codemode CLI explicit opt-out leaves the built-in behavior intact", () => {

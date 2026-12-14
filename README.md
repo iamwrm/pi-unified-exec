@@ -386,15 +386,12 @@ without an extra probing call.
   them) without going through the model. Uses the same SIGTERM → 2s → SIGKILL
   escalation as `kill_session`.
 
-## Flag
+## Built-in Bash
 
-By default, this extension **removes pi's built-in `bash` tool** from the
-active set at session start so the LLM is steered toward `exec_command` /
-`write_stdin`.
-
-- `--keep-builtin-bash` — preserve the built-in `bash` alongside the
-  unified-exec tools. Useful if you've got skills or prompts that explicitly
-  expect `bash(cmd, timeout)`.
+While `exec_command` is active, Pi hides `bash` from the model's direct tool
+list without changing the active tools. Extensions such as `pi-agents` can
+inherit Bash if enabled. This is not an access restriction: codemode scripts
+can still call active Bash.
 
 ## Codemode scripts
 

@@ -963,15 +963,6 @@ export default function (pi: ExtensionAPI) {
 		steer: new SteerGate({ enabled: steerInterruptEnabled() }),
 	};
 
-	// By default, unified-exec removes pi's built-in `bash` tool so the LLM
-	// is steered toward exec_command/write_stdin. Pass --keep-builtin-bash to
-	// preserve the built-in alongside the unified-exec tools.
-	pi.registerFlag("keep-builtin-bash", {
-		description: "Keep pi's built-in `bash` tool alongside exec_command/write_stdin. By default it is removed.",
-		type: "boolean",
-		default: false,
-	});
-
 	// Observation finalization: "observed" is committed at pi's finalized
 	// tool-result event, not merely when the handler returns — see completion.ts.
 	pi.on("tool_execution_end", async (event) => {
@@ -997,17 +988,6 @@ export default function (pi: ExtensionAPI) {
 		ctx.steer.reset();
 		ctx.coordinator.reset(); // never resurrect wakes from a previous session
 		updateRunningSessionsUi(ctx);
-		// Default behavior is to remove the built-in `bash` tool. Only keep it
-		// if --keep-builtin-bash was passed. Flag lookup uses the registered
-		// name without leading dashes.
-		const keep = pi.getFlag("keep-builtin-bash");
-		if (keep !== true) {
-			const active = pi.getActiveTools();
-			const filtered = active.filter((name) => name !== "bash");
-			if (filtered.length !== active.length) {
-				pi.setActiveTools(filtered);
-			}
-		}
 		if (!isPtyAvailable() && eventCtx.hasUI) {
 			// Non-fatal: pipes mode still works.
 			eventCtx.ui.notify(
@@ -1112,6 +1092,8 @@ export default function (pi: ExtensionAPI) {
 
 	pi.registerTool({
 		name: "exec_command",
+		// Keep bash active for extensions that inherit tools, without advertising it to the model.
+		prepareLoadout: () => ({ hiddenDeclarations: ["bash"] }),
 		label: "exec_command",
 		description:
 			'Run a command in a persistent session. Returns `session_id` if still running (drive with write_stdin) or `exit_code` if it finished within yield_time_ms. on_exit defaults to "none". Only pass on_exit: "wake" when the human explicitly wants auto-resume on unobserved exit — stale wakes interrupt later work. Use set_on_exit to disarm or re-arm a running session.',
